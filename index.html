@@ -18,7 +18,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* a long press marks events, so only texts meant for reading can be selected */
+#dbody,#settings .in,input{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -92,12 +94,17 @@ body.calmode{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .cev .on>*{color:light-dark(var(--c),var(--c));color-scheme:light}
 .cev .on svg{width:17px;height:17px}.cev .on .v path{stroke:#fff}
 .cev .on .f{color:#8a5a00}.cev .on .v{color:#0b6b50}.cev .on .r{color:#b4204c}
+.rec{display:inline-block;vertical-align:-4px;margin-inline-start:6px}.rec svg{width:18px;height:18px;display:block}
+.cev .rec{float:inline-end;margin-inline-start:4px;margin-top:2px}
 .cev.past{background:color-mix(in srgb,var(--t,var(--plain)) 38%,var(--bg));color:var(--ink)}
 .cev.past .trk{background:none;padding-inline:0}
 .cev.fav{box-shadow:inset 0 0 0 2px var(--ink)}
 .cev.live{outline:3px solid var(--now);outline-offset:-1px;z-index:1}
 .nowline{grid-area:2/1/3/-1;align-self:start;height:0;border-top:2px solid var(--now);z-index:4;pointer-events:none}
 .nowline span{position:sticky;left:0;display:block;width:max-content;background:var(--now);color:light-dark(#fff,#1b110e);font-size:12px;font-weight:700;padding:1px 5px;border-radius:0 0 6px 0}
+/* the same line in the list of My congress */
+.nowrow{display:flex;align-items:center;margin:4px 0;color:var(--now)}.nowrow::after{content:"";flex:1;border-top:2px solid}
+.nowrow span{background:var(--now);color:light-dark(#fff,#1b110e);font-size:12px;font-weight:700;padding:2px 8px;border-radius:0 6px 6px 0}
 #fab{position:fixed;inset:auto 16px calc(16px + var(--sb)) auto;z-index:5;background:var(--fab);color:var(--fabink);border:0;border-radius:16px;height:52px;padding:0 20px;font-weight:600;box-shadow:0 3px 10px #0005}
 /* menus and dialogs */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
@@ -152,7 +159,7 @@ input[type=text],select{width:100%;min-height:48px;font-size:16px;border:1px sol
 <dialog id="filters" class="sheet" aria-label="Filters"><div class="in"><h2>Filters</h2><div class="grid">
 <label>Track<select id="ftrack"></select></label><label>Room<select id="froom"></select></label>
 <label>Language<select id="flang"></select></label><label>Type<select id="ftype"></select></label>
-<label>Marks<select id="fmark"><option value="">Any</option><option value="f">Favourite</option><option value="v">Visited</option><option value="!v">Not visited</option><option value="r">Recommended</option></select></label>
+<label>Marks<select id="fmark"><option value="">Any</option><option value="f">Interested</option><option value="v">Visited</option><option value="!v">Not visited</option><option value="r">Recommended</option></select></label>
 <label>Tag<select id="ftag"></select></label></div>
 <div class="acts"><button class="btn main" data-close>Done</button><button class="btn" id="fclear">Clear filters</button></div></div></dialog>
 <dialog id="settings" class="full" aria-labelledby="stitle"><header class="bar"><div class="row"><button class="ib" data-close aria-label="Back"></button><h1 id="stitle">Settings</h1></div></header><div class="in">
@@ -172,7 +179,7 @@ input[type=text],select{width:100%;min-height:48px;font-size:16px;border:1px sol
 'use strict';{
 const BASE='https://fahrplan.events.ccc.de';
 const SRC={main:{url:BASE+'/congress/2026/schedules/fahrplan.v2.json',name:'Main programme'},all:{url:BASE+'/congress/2026/schedules/schedule.v2.json',name:'Everything'}};
-const KIND={f:'Favourite',v:'Visited',r:'Recommend'};
+const KIND={f:'Interested',v:'Visited',r:'Recommend'};
 const ICON={f:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',v:'<circle cx="12" cy="12" r="9"/><path d="M8 12.300l2.800 2.800L16 9.500"/>',r:'<path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 8.500 2.300C20.500 15.500 12 20.500 12 20.500z"/>'};
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}e.append(...kids.filter(k=>k!=null&&k!==''));return e};
@@ -186,6 +193,18 @@ if(!SRC[set.src])set.src='main';
 const saveSet=()=>store.set('fahrplan.settings',set);
 const applyTheme=()=>{if(set.theme)document.documentElement.dataset.theme=set.theme;else delete document.documentElement.dataset.theme};
 applyTheme();
+
+/* A shared link is ?talk=<event id>&web=<year>/<fahrplan or hub>/<page name>. People who use Prahnalf get the
+   talk here, everyone else is sent to its official page. Only those two official addresses are possible. */
+const shared=(()=>{const q=new URLSearchParams(location.search),id=q.get('talk')||'',w=/^(\d{4})\/(fahrplan|hub)\/([\w-]+)$/.exec(q.get('web')||'');
+return/^[0-9a-f-]{36}$/i.test(id)?{id:id.toLowerCase(),web:w?(w[2]==='hub'?`https://events.ccc.de/congress/${w[1]}/hub/event/${w[3]}/`:`${BASE}/congress/${w[1]}/fahrplan/event/${w[3]}/`):''}:null})();
+const installed=matchMedia('(display-mode:standalone)').matches;
+if(installed&&!set.installed){set.installed=true;saveSet()}
+const leaving=!!shared?.web&&!installed&&!set.installed&&!Object.keys(store.get('fahrplan.marks')?.items||{}).length;
+if(leaving){document.body.hidden=true;location.replace(shared.web)}
+else if(shared)history.replaceState(null,'',location.pathname);
+const shareUrl=ev=>{const m=/^https:\/\/(?:fahrplan\.events|events)\.ccc\.de\/congress\/(\d{4})\/(fahrplan|hub)\/event\/([\w-]+)\/$/.exec(ev.url||'');
+return m&&/^http/.test(location.protocol)?`${location.origin}${location.pathname}?talk=${ev.guid}&web=${m[1]}/${m[2]}/${m[3]}`:ev.url||''};
 
 /* marks: every mark is [on, time changed], so two devices can be merged */
 const cleanTag=t=>String(t).replace(/\s+/g,' ').trim().slice(0,40);
@@ -236,6 +255,9 @@ const build=(json,at)=>{const s=json?.schedule;if(!s||!Array.isArray(s.events)||
 const tr=new Map((s.conference.tracks||[]).map(t=>[t.slug,t]));
 const bios=new Map((s.persons||[]).map(p=>[p.guid,p]));
 const nav=navFinder(s.conference);
+/* recording: an event can opt out, otherwise the room's rule counts. Without either it stays unknown. */
+const rule=new Map((s.conference.rooms||[]).map(r=>[r.guid,r.features?.recording||'']));
+const recOf=e=>(e.flags||[]).includes('DO_NOT_RECORD')?'no':({RECORD_BY_DEFAULT:'yes',NOT_RECORDED_BY_DEFAULT:'rare',RECORDING_NOT_POSSIBLE:'no',RECORDING_FORBIDDEN:'no'})[rule.get(e.room?.guid)]||'';
 const events=s.events.filter(e=>e.guid&&e.title&&!isNaN(Date.parse(e.start))&&!isNaN(Date.parse(e.end))).map(e=>{
 const t=tr.get(e.track?.slug),links=(e.links||[]).map(l=>({...l,url:http(l.url)})).filter(l=>l.url);
 const pub=links.find(l=>/\/fahrplan\/event\/[^/]+\/feedback\/$/.test(l.url));
@@ -243,13 +265,13 @@ const who=(e.participants||[]).map(p=>p.name).filter(Boolean).join(', '),desc=e.
 return{guid:e.guid,title:e.title,subtitle:e.subtitle||'',start:e.start,end:e.end,a:Date.parse(e.start),b:Date.parse(e.end),type:e.type||'OTHER',langs:e.languages||[],
 abstract:e.abstract||'',desc,who,people:(e.participants||[]).map(p=>({name:p.name,bio:bios.get(p.guid)?.biography||''})),room:e.room?.name||e.location?.name||'',nav:nav(e),
 track:t?.name||'',slug:t?.slug||'',color:/^#[0-9a-f]{3,8}$/i.test(t?.colors?.light)?t.colors.light:'',url:pub?pub.url.replace(/feedback\/$/,''):http(e.url||''),links,
-files:(e.attachments||[]).map(l=>({...l,url:http(l.url)})).filter(l=>l.url),interp:e.interpretations||[],norec:(e.flags||[]).includes('DO_NOT_RECORD'),
+files:(e.attachments||[]).map(l=>({...l,url:http(l.url)})).filter(l=>l.url),interp:e.interpretations||[],rec:recOf(e),
 hay:[e.title,e.subtitle,who,e.abstract,...Object.values(desc)].join('\n').toLowerCase()}}).sort((x,y)=>x.a-y.a||x.room.localeCompare(y.room)||x.title.localeCompare(y.title));
 const days=s.conference.days.map(d=>({date:d.date,a:Date.parse(d.start),b:Date.parse(d.end)}));
 return{title:s.conference.title||'Congress',short:(s.conference.acronym||'').toUpperCase(),rooms:new Map((s.conference.rooms||[]).map((r,i)=>[r.name,i])),days,events,by:new Map(events.map(e=>[e.guid,e])),at,zone:s.conference.timeZone?.name||'Europe/Berlin'}};
 
 const load=async(useCache)=>{const me=++loading,src=set.src;lastTry=Date.now();
-if(useCache){plan=null;render();try{const c=await file('readonly',f=>f.get(src));if(me!==loading)return;if(c){plan=build(c.data,c.at);pickDay();render();if(ui.view==='cal')calHome()}}catch{}if(me!==loading)return}
+if(useCache){plan=null;render();try{const c=await file('readonly',f=>f.get(src));if(me!==loading)return;if(c){plan=build(c.data,c.at);pickDay();render();if(ui.view==='cal')calHome();openShared()}}catch{}if(me!==loading)return}
 status(plan?'Checking for updates…':'Loading the schedule…');
 try{const r=await fetch(SRC[src].url,{cache:'no-cache',signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error(r.status);const data=await r.json(),at=Date.now(),p=build(data,at);
 if(me!==loading)return;const first=!plan;plan=p;if(first)pickDay();render();if(first&&ui.view==='cal')calHome();
@@ -267,7 +289,7 @@ const span=e=>hm(e.a)+'–'+(e.b-e.a>864e5?when(e.b):hm(e.b));
 const dayIx=t=>plan?plan.days.findIndex(d=>t>=d.a&&t<d.b):-1;
 
 /* icons */
-const PATH={back:'M20 12H4M11 5l-7 7 7 7',down:'M7 10l5 5 5-5',search:'M20 20l-4.500-4.500M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z',more:'M12 5v.01M12 12v.01M12 19v.01',list:'M4 6h16M4 12h16M4 18h16',cal:'M4 6h16v14H4zM4 10.500h16M8.500 3v4M15.500 3v4',mine:'M3 6h12M3 11h7M3 16h6M16 10l1.700 3.600 3.900.5-2.900 2.700.8 3.900-3.500-2-3.500 2 .8-3.900-2.900-2.700 3.900-.5z',share:'M6 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 7.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 21.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.200 10.800l7.600-4.500M8.200 13.200l7.600 4.500',tag:'M3.500 12.500V4h8.500l8.500 8.500-8.500 8.500zM8 8.500v.01',who:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.500c.6-4 3.700-6 8-6s7.400 2 8 6',pin:'M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.800v.01'};
+const PATH={back:'M20 12H4M11 5l-7 7 7 7',down:'M7 10l5 5 5-5',search:'M20 20l-4.500-4.500M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z',more:'M12 5v.01M12 12v.01M12 19v.01',list:'M4 6h16M4 12h16M4 18h16',cal:'M4 6h16v14H4zM4 10.500h16M8.500 3v4M15.500 3v4',mine:'M3 6h12M3 11h7M3 16h6M16 10l1.700 3.600 3.900.5-2.900 2.700.8 3.900-3.500-2-3.500 2 .8-3.900-2.900-2.700 3.900-.5z',share:'M6 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 7.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 21.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.200 10.800l7.600-4.500M8.200 13.200l7.600 4.500',tag:'M3.500 12.500V4h8.500l8.500 8.500-8.500 8.500zM8 8.500v.01',who:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.500c.6-4 3.700-6 8-6s7.400 2 8 6',pin:'M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',cam:'M3.500 7h11v10h-11zM14.500 11l6-3.500v9l-6-3.500',nocam:'M9 7h5.500v5.500M14.500 11l6-3.500v9l-4-2.300M12.500 17h-9V7.500M4 4l16 16',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.800v.01'};
 const svg=(inner,w=2)=>{const t=document.createElement('template');t.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke-width="${w}">${inner}</svg>`;return t.content.firstChild};
 const icon=n=>ICON[n]?svg(ICON[n]):svg(`<path d="${PATH[n]}"/>`);
 const more=icon('more');more.style.strokeWidth='3.500';
@@ -305,19 +327,21 @@ const find=g=>plan?.by.get(g)||goneEvents().find(e=>e.guid===g);
 const markBtn=(ev,k,big)=>{const b=el('button',{class:'mark','data-k':k,'aria-pressed':String(on(ev.guid,k)),'aria-label':KIND[k]+': '+ev.title,title:KIND[k]},icon(k));if(big)b.append(KIND[k]);
 b.onclick=()=>{toggle(ev,k);b.setAttribute('aria-pressed',String(on(ev.guid,k)));if(big)dirty=true;else if(ui.screen==='mine')kinds()};return b};
 const goneText=()=>set.src==='main'?'Not in the main programme file':'No longer in the schedule';
+const REC={yes:'Recording planned',no:'Not recorded',rare:'Usually not recorded in this room'};
+const recIcon=ev=>ev.rec?el('span',{class:'rec',role:'img','aria-label':REC[ev.rec],title:REC[ev.rec]},icon(ev.rec==='yes'?'cam':'nocam')):null;
 const card=ev=>{const now=Date.now(),live=ev.a<=now&&now<ev.b,tags=tagsOf(ev.guid);
 const c=el('article',{class:'ev'+(ev.b<=now?' past':''),'data-g':ev.guid},
 el('button',{class:'open'},el('small',{},[ev.a?span(ev):'',ev.room].filter(Boolean).join(' | '),live?el('span',{class:'live'},' | running now'):null),el('b',{},ev.title),
-el('small',{},[ev.who,ev.langs.length?'['+ev.langs.join(', ')+']':'',ev.norec?'· not recorded':''].filter(Boolean).join(' ')),...tags.map(t=>el('span',{class:'tag'},t)),ev.gone?el('small',{class:'gone'},goneText()):null),
+el('small',{},[ev.who,ev.langs.length?'['+ev.langs.join(', ')+']':'',].filter(Boolean).join(' '),recIcon(ev)),...tags.map(t=>el('span',{class:'tag'},t)),ev.gone?el('small',{class:'gone'},goneText()):null),
 el('div',{class:'marks'},...Object.keys(KIND).map(k=>markBtn(ev,k))));
 if(ev.color)c.style.setProperty('--t',ev.color);return c};
 
 const matchKind=(g,k)=>k==='any'?isMarked(g):k==='t'?tagsOf(g).length>0:on(g,k);
 const chip=(text,pressed,fn)=>el('button',{class:'chip','aria-pressed':String(pressed),onclick:fn},text);
 const kinds=()=>{const ids=[...marks.keys()],n=k=>ids.filter(g=>matchKind(g,k)).length;
-$('kinds').replaceChildren(...[['f','Favourites'],['v','Visited'],['r','Recommended'],['t','Tagged'],['any','All']].map(([k,l])=>chip(`${l} ${n(k)}`,ui.kind===k,()=>{ui.kind=k;render();scrollTo(0,0)})))};
+$('kinds').replaceChildren(...[['f','Interested'],['v','Visited'],['r','Recommended'],['t','Tagged'],['any','All']].map(([k,l])=>chip(`${l} ${n(k)}`,ui.kind===k,()=>{ui.kind=k;render();mineHome()})))};
 const quick=()=>{const m=$('fmark').value,set1=v=>()=>{$('fmark').value=m===v?'':v;render()};
-$('quick').replaceChildren(chip('Upcoming',ui.up,()=>{ui.up=!ui.up;render()}),chip('Favourite',m==='f',set1('f')),chip('Not visited',m==='!v',set1('!v')),chip('Visited',m==='v',set1('v')),chip('Recommended',m==='r',set1('r')),chip('More filters',false,()=>openScreen($('filters'))))};
+$('quick').replaceChildren(chip('Upcoming',ui.up,()=>{ui.up=!ui.up;render()}),chip('Interested',m==='f',set1('f')),chip('Not visited',m==='!v',set1('!v')),chip('Visited',m==='v',set1('v')),chip('Recommended',m==='r',set1('r')),chip('More filters',false,()=>openScreen($('filters'))))};
 const dayLabel=i=>plan?.days[i]?'Day '+(i+1):'Prahnalf';
 
 const render=()=>{const mine=ui.screen==='mine',find=ui.screen==='search',cal=ui.screen==='plan'&&ui.view==='cal',q=find?$('q').value.trim().toLowerCase():'';
@@ -336,8 +360,9 @@ else if(!find)evs=evs.filter(e=>dayIx(e.a)===ui.day);
 else if(!q&&!nf&&!ui.up)evs=[];
 evs=evs.filter(e=>words.every(w=>e.hay.includes(w))&&(!f.ftrack||e.track===f.ftrack)&&(!f.froom||e.room===f.froom)&&(!f.flang||e.langs.includes(f.flang))&&(!f.ftype||e.type===f.ftype)&&(!f.fmark||(f.fmark==='!v'?!on(e.guid,'v'):on(e.guid,f.fmark)))&&(!f.ftag||tagsOf(e.guid).includes(f.ftag))&&(!find||!ui.up||e.b>now));
 if(cal){$('list').replaceChildren();drawCal(evs,nf);fab();return}$('cal').replaceChildren();
-const out=[];let head=null;
-for(const e of evs){const d=dayIx(e.a),h=mine||find?(e.a?(d>=0?dayLabel(d)+', ':'')+dayName(d>=0?plan.days[d].a:e.a):'Date unknown'):hm(e.a);if(h!==head){out.push(el('h2',{},h));head=h}out.push(card(e))}
+const out=[];let head=null,line=mine&&evs.length&&dayIx(now)>=0?el('div',{class:'nowrow'},el('span',{},'Now, '+hm(now))):null;
+for(const e of evs){if(line&&e.a>now){out.push(line);line=null}const d=dayIx(e.a),h=mine||find?(e.a?(d>=0?dayLabel(d)+', ':'')+dayName(d>=0?plan.days[d].a:e.a):'Date unknown'):hm(e.a);if(h!==head){out.push(el('h2',{},h));head=h}out.push(card(e))}
+if(line)out.push(line);
 if(!evs.length&&(plan||mine))out.push(el('p',{class:'empty'},find&&!q&&!nf&&!ui.up?'Type a title, a speaker or a word from the description.':q||nf||ui.up&&find?'Nothing matches your search and filters.':mine?'Nothing here yet. Press and hold an event in the schedule to mark it. Tags are on the event\u2019s own page.':'No events on this day.'));
 $('list').replaceChildren(...out);fab()};
 const redraw=()=>{const y=scrollY;render();scrollTo(0,y)};
@@ -365,8 +390,8 @@ const h=(calTo-calFrom)*PX,g=el('div',{class:'cgrid'}),wide=cols.map(c=>Math.max
 g.append(el('div',{class:'croom corner'}),...cols.map((c,i)=>el('button',{class:'croom',title:'Choose a room','aria-label':(c.name||'No room given')+', choose a room',onclick:e=>roomMenu(e.currentTarget,i)},el('span',{},c.name||'No room given'),cols.length>1?icon('down'):null)));
 const ax=el('div',{class:'caxis'});ax.style.height=h+'px';for(let t=calFrom;t<calTo;t+=HOUR/4){const l=el('span',{},hm(t));l.style.top=(t-calFrom)*PX+'px';ax.append(l)}g.append(ax);
 cols.forEach((c,ci)=>{const col=el('div',{class:'ccol'});col.style.gridColumn=ci+2;for(const{e,a,b,i,n}of c.placed){const ks=Object.keys(KIND).filter(k=>on(e.guid,k)),tall=(b-a)*PX,who=[e.who,e.langs.length?'['+e.langs.join(', ')+']':''].filter(Boolean).join(' ');
-const v=el('button',{class:'cev open'+(ks.includes('f')?' fav':''),'data-g':e.guid,'data-a':e.a,'data-b':e.b,'aria-label':[e.title,span(e),c.name,ks.map(k=>KIND[k]).join(', ')].filter(Boolean).join(', ')},
-el('span',{class:'body'},el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,el('b',{},e.title),who&&tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},who)):null)),e.track&&tall>90?el('span',{class:'trk'},e.track):null);
+const v=el('button',{class:'cev open'+(ks.includes('f')?' fav':''),'data-g':e.guid,'data-a':e.a,'data-b':e.b,'aria-label':[e.title,span(e),c.name,ks.map(k=>KIND[k]).join(', '),REC[e.rec]].filter(Boolean).join(', ')},
+el('span',{class:'body'},el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,recIcon(e),el('b',{},e.title),who&&tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},who)):null)),e.track&&tall>90?el('span',{class:'trk'},e.track):null);
 v.style.top=(a-calFrom)*PX+1+'px';v.style.height=tall-2+'px';v.style.left=`calc(${i/n*100}% + 2px)`;v.style.width=`calc(${100/n}% - 4px)`;if(e.color)v.style.setProperty('--t',e.color);col.append(v)}g.append(col)});
 if(today)g.append(el('div',{class:'nowline'},el('span')));
 drag=null;box.replaceChildren(g);
@@ -378,7 +403,7 @@ const l=document.querySelector('.nowline');if(!l)return;if(now>=calTo){render();
 const calHome=()=>{const b=$('cal'),l=document.querySelector('.nowline');b.scrollTop=l?Math.max(0,(Date.now()-calFrom)*PX-b.clientHeight/4):0;fab()};
 setInterval(()=>{if(document.hidden||$('cal').hidden)return;const d=plan?.days[ui.day],t=Date.now(),has=!!document.querySelector('.nowline');if(d&&has!==(t>=d.a&&t<d.b)&&!modal())render();else tick();fab()},15000);
 /* "Now" appears once the current time is out of sight */
-const fab=()=>{const t=Date.now(),i=dayIx(t);let show=ui.screen==='plan'&&i>=0;if(show&&ui.day===i&&ui.view==='cal'){const l=document.querySelector('.nowline'),b=$('cal').getBoundingClientRect(),y=l?.getBoundingClientRect().top;show=!!l&&(y<b.top+30||y>b.bottom-20)}$('fab').hidden=!show};
+const fab=()=>{const t=Date.now(),i=dayIx(t);let show=ui.screen==='plan'&&i>=0;if(show&&ui.day===i&&ui.view==='cal'){const l=document.querySelector('.nowline'),b=$('cal').getBoundingClientRect(),y=l?.getBoundingClientRect().top;show=!!l&&(y<b.top+30||y>b.bottom-20)}if(ui.screen==='mine'){const l=document.querySelector('.nowrow'),y=l?.getBoundingClientRect().top;show=!!l&&(y<$('top').offsetHeight||y>innerHeight-30)}$('fab').hidden=!show};
 /* Touch: the browser scrolls up and down only. A clearly sideways swipe is handled here and
    moves from room to room, so scrolling down never drifts to the side. */
 let drag=null,ft;
@@ -400,7 +425,12 @@ let to=nearest(list,b.scrollLeft);if(list[from]===to&&far)to=list[Math.max(0,Mat
 b.addEventListener('pointercancel',()=>{drag=null});
 b.addEventListener('scroll',()=>{clearTimeout(ft);ft=setTimeout(()=>{fab();settle()},140)},{passive:true})}
 let rt,lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{if(!$('cal').hidden)render()},120)});
-const goNow=()=>{if(!plan)return;const t=Date.now(),i=dayIx(t);if(i<0){toast(t<plan.days[0].a?'The congress has not started yet.':'The congress is over.');return}
+/* My congress opens at the current time. Recommendations open at the top, where the share button is. */
+const toLine=()=>{const l=document.querySelector('.nowrow');if(!l)return false;const top=$('top').offsetHeight,go=()=>scrollTo(0,l.getBoundingClientRect().top+scrollY-top-(innerHeight-top)*.35);go();requestAnimationFrame(()=>{go();fab()});return true};
+const mineHome=()=>{scrollTo(0,0);if(ui.kind!=='r')toLine();fab()};
+let ls;addEventListener('scroll',()=>{clearTimeout(ls);ls=setTimeout(fab,100)},{passive:true});
+setInterval(()=>{const l=document.querySelector('.nowrow span');if(l&&!document.hidden&&!modal()&&!hold&&l.textContent!=='Now, '+hm(Date.now()))redraw()},5000);
+const goNow=()=>{if(ui.screen==='mine'){toLine();return}if(!plan)return;const t=Date.now(),i=dayIx(t);if(i<0){toast(t<plan.days[0].a?'The congress has not started yet.':'The congress is over.');return}
 ui.day=i;if(ui.view==='cal'){render();calHome();return}let next=null;
 for(;ui.day<plan.days.length;ui.day++){render();next=[...document.querySelectorAll('.ev')].find(c=>{const e=plan.by.get(c.dataset.g);return e.b>t&&e.b-e.a<144e5});if(next)break}
 if(!next){ui.day=i;render();toast('Nothing more is coming up with these filters.');return}const go=()=>scrollTo(0,next.getBoundingClientRect().top+scrollY-$('top').offsetHeight-40);go();requestAnimationFrame(go)};
@@ -416,13 +446,13 @@ $('more').onclick=()=>{const r=$('more').getBoundingClientRect();menu([{label:'G
 
 /* press and hold (or right-click) an event to mark it without opening it */
 const shareEvent=async ev=>{const text=ev.title+(ev.who?' ('+ev.who+')':'')+(ev.a?', '+when(ev.a):'')+(ev.room?', '+ev.room:'');
-if(navigator.share)try{await navigator.share({title:ev.title,text,url:ev.url||undefined});return}catch(e){if(e.name==='AbortError')return}
-try{await navigator.clipboard.writeText(text+(ev.url?'\n'+ev.url:''));toast('Copied to the clipboard.')}catch{toast('The browser did not allow sharing.')}};
+if(navigator.share)try{await navigator.share({title:ev.title,text,url:shareUrl(ev)||undefined});return}catch(e){if(e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(text+(ev.url?'\n'+shareUrl(ev):''));toast('Copied to the clipboard.')}catch{toast('The browser did not allow sharing.')}};
 /* On Android, ask for the c3nav app by name. A plain link would stay inside the installed web app.
    If c3nav is not installed, the browser opens the same place on the website instead. */
 const navLink=(url,text)=>{url=url.split('#')[0];if(!/Android/i.test(navigator.userAgent))return el('a',{href:url,target:'_blank',rel:'noopener noreferrer'},text);
 return el('a',{href:'intent://'+url.replace(/^https:\/\//,'').replace(/;/g,'%3B')+'#Intent;scheme=https;package=de.c3nav.droid;S.browser_fallback_url='+encodeURIComponent(url)+';end'},text)};
-const LABEL={f:['Add to favourites','Remove from favourites'],v:['Mark as visited','Mark as not visited'],r:['Recommend','Remove recommendation']};
+const LABEL={f:['Interested','No longer interested'],v:['Mark as visited','Mark as not visited'],r:['Recommend','Remove recommendation']};
 const holdMenu=(g,x,y)=>{const ev=find(g);if(!ev)return;heldAt=Date.now();try{navigator.vibrate?.(12)}catch{}
 menu([...Object.keys(KIND).map(k=>({label:LABEL[k][+on(g,k)],icon:k,k,set:on(g,k),fn:()=>{toggle(ev,k);redraw()}})),{label:'Tags',icon:'tag',fn:()=>openDetail(ev,true)},...(ev.nav?[{label:'Show room in c3nav',icon:'pin',fn:()=>{const a=navLink(ev.nav.url,'');a.hidden=true;document.body.append(a);a.click();a.remove()}}]:[]),{label:'Share',icon:'share',fn:()=>shareEvent(ev)}],x,y,ev.title)};
 let heldAt=0,hold=null;
@@ -459,17 +489,25 @@ const place=e=>{if(!e.nav)return info('pin',e.room);const n=e.nav,where=e.room||
 $('dwhen').textContent=ev.a?fmt(ev.a,{weekday:'short',day:'numeric',month:'short'})+' '+span(ev):'';
 const tagHead=el('h3',{},'Tags');
 $('dbody').replaceChildren(...[el('h2',{id:'dtitle'},ev.title),ev.subtitle?el('p',{},ev.subtitle):null,ev.gone?el('p',{class:'gone'},goneText()):null,
-info('who',ev.who),place(ev),info('info',[ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',ev.norec?'not recorded':''].filter(Boolean).join(' · ')),
+info('who',ev.who),place(ev),info('info',[ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',REC[ev.rec]?.toLowerCase()].filter(Boolean).join(' · ')),
 ev.abstract?prose(ev.abstract):null,...texts.map(prose),tagHead,tagbox,el('div',{class:'addtag'},inp,el('button',{class:'btn',onclick:add},'Add')),
 ev.people.length?el('h3',{},'People'):null,...ev.people.flatMap(p=>[el('h4',{},p.name||''),p.bio?prose(p.bio):null]),
 ev.url||extra.length?el('h3',{},'Links'):null,ev.url||extra.length?el('ul',{},ev.url?el('li',{},link(ev.url,'Event page')):null,...extra.map(l=>el('li',{},link(l.url,l.title||l.url)))):null].filter(Boolean));
 $('dacts').replaceChildren(...Object.keys(KIND).map(k=>markBtn(ev,k)),el('button',{class:'ib','aria-label':'Share',title:'Share',onclick:()=>shareEvent(ev)},icon('share')));
 for(const b of $('dacts').querySelectorAll('.mark'))b.addEventListener('click',()=>{dirty=true});
 openScreen($('detail'));if(toTags)$('detail').scrollTop=tagHead.offsetTop-70};
+/* a talk from a shared link. It may be missing from the chosen file, so look in the full one before giving up. */
+let waiting=shared;
+const openShared=async last=>{if(!waiting)return;const{id,web}=waiting;let ev=plan?.by.get(id);if(!ev&&!last)return;waiting=null;
+if(!ev&&set.src!=='all'){toast('Looking for the shared talk…');
+try{const c=await file('readonly',f=>f.get('all'));if(c)ev=build(c.data,c.at).by.get(id)}catch{}
+if(!ev)try{const x=await fetch(SRC.all.url,{signal:AbortSignal.timeout(60000)}),data=await x.json(),at=Date.now();ev=build(data,at).by.get(id);await file('readwrite',f=>f.put({data,at},'all'))}catch{}}
+while(modal())await new Promise(ok=>setTimeout(ok,300));
+if(ev)openDetail(ev);else if(web)menu([{label:'Open its web page',icon:'info',fn:()=>link(web,'').click()}],40,innerHeight/3,'The shared talk could not be found');else toast('The shared talk could not be found.')};
 $('detail').addEventListener('close',()=>{if(dirty)redraw()});
 
 /* controls */
-const enter=screen=>{const y=scrollY,c=[$('cal').scrollLeft,$('cal').scrollTop];ui.screen=screen;render();scrollTo(0,0);push(()=>{ui.screen='plan';ui.up=false;if(screen==='search'){$('q').value='';$('fmark').value=''}render();if(ui.view==='cal')$('cal').scrollTo(...c);else scrollTo(0,y);fab()})};
+const enter=screen=>{const y=scrollY,c=[$('cal').scrollLeft,$('cal').scrollTop];ui.screen=screen;render();if(screen==='mine')mineHome();else scrollTo(0,0);push(()=>{ui.screen='plan';ui.up=false;if(screen==='search'){$('q').value='';$('fmark').value=''}render();if(ui.view==='cal')$('cal').scrollTo(...c);else scrollTo(0,y);fab()})};
 $('minebtn').onclick=()=>enter('mine');
 $('searchbtn').onclick=()=>{enter('search');$('q').focus()};
 $('viewbtn').onclick=()=>{ui.view=ui.view==='cal'?'list':'cal';set.view=ui.view;saveSet();render();scrollTo(0,0);if(ui.view==='cal')calHome();else if(dayIx(Date.now())===ui.day)goNow()};
@@ -489,15 +527,15 @@ $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;let m=null;try{m=readMarks(JSON.parse(await f.text()))}catch{}
 if(!m){toast('This is not a Prahnalf backup file. Nothing was changed.');return}const n=merge(m);saveMarks();render();sinfo();toast(n?`Imported. ${n} ${n===1?'event':'events'} changed.`:'Imported. Everything was already up to date.')};
 $('copyrec').onclick=async()=>{const all=[...(plan?.events||[]),...goneEvents()].filter(e=>on(e.guid,'r')).sort((x,y)=>x.a-y.a);if(!all.length){toast('You have not recommended anything yet.');return}
-const t='My recommendations'+(plan?' from '+plan.title:'')+'\n\n'+all.map(e=>'• '+e.title+(e.who?' ('+e.who+')':'')+(e.url?'\n  '+e.url:'')).join('\n');
+const t='My recommendations'+(plan?' from '+plan.title:'')+'\n\n'+all.map(e=>'• '+e.title+(e.who?' ('+e.who+')':'')+(e.url?'\n  '+shareUrl(e):'')).join('\n');
 if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(t);toast(`Copied ${all.length} ${all.length===1?'recommendation':'recommendations'}.`)}catch{toast('The browser did not allow copying.')}};
 addEventListener('storage',e=>{if(e.key==='fahrplan.marks'){marks=readMarks(store.get('fahrplan.marks'))||new Map();if(!modal()){const y=scrollY;render();scrollTo(0,y)}else dirty=true}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&plan&&!modal()){const y=scrollY;render();scrollTo(0,y)}if(!document.hidden&&Date.now()-lastTry>6e5&&!modal()){const y=scrollY;load(!plan).then(()=>scrollTo(0,y))}});
 
 /* installable only when served over https (or localhost) */
-if('serviceWorker'in navigator&&/^http/.test(location.protocol)){document.head.append(el('link',{rel:'manifest',href:'manifest.webmanifest'}),el('link',{rel:'icon',href:'icon-192.png'}));navigator.serviceWorker.register('sw.js').catch(()=>{})}
-load(true);
+if(!leaving){if('serviceWorker'in navigator&&/^http/.test(location.protocol)){document.head.append(el('link',{rel:'manifest',href:'manifest.webmanifest'}),el('link',{rel:'icon',href:'logo-192.png'}));navigator.serviceWorker.register('sw.js').catch(()=>{})}
+load(true).then(()=>openShared(true))}
 }</script>
 </body>
 </html>

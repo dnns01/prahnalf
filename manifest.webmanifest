@@ -1,16 +1,16 @@
 {
   "name": "Prahnalf",
   "short_name": "Prahnalf",
-  "description": "Personal congress schedule with favourites, visited talks, recommendations and tags.",
+  "description": "Personal congress schedule with talks you are interested in, visited talks, recommendations and tags.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#13aea3",
+  "background_color": "#141414",
   "theme_color": "#13aea3",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "logo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "logo-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
