@@ -1,5 +1,5 @@
 // Keeps the app itself available offline. The schedule is stored by the page.
-const CACHE = 'fahrplan-app-v3';
+const CACHE = 'fahrplan-app-v4';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {

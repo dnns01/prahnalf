@@ -418,9 +418,13 @@ $('more').onclick=()=>{const r=$('more').getBoundingClientRect();menu([{label:'G
 const shareEvent=async ev=>{const text=ev.title+(ev.who?' ('+ev.who+')':'')+(ev.a?', '+when(ev.a):'')+(ev.room?', '+ev.room:'');
 if(navigator.share)try{await navigator.share({title:ev.title,text,url:ev.url||undefined});return}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(text+(ev.url?'\n'+ev.url:''));toast('Copied to the clipboard.')}catch{toast('The browser did not allow sharing.')}};
+/* On Android, ask for the c3nav app by name. A plain link would stay inside the installed web app.
+   If c3nav is not installed, the browser opens the same place on the website instead. */
+const navLink=(url,text)=>{url=url.split('#')[0];if(!/Android/i.test(navigator.userAgent))return el('a',{href:url,target:'_blank',rel:'noopener noreferrer'},text);
+return el('a',{href:'intent://'+url.replace(/^https:\/\//,'').replace(/;/g,'%3B')+'#Intent;scheme=https;package=de.c3nav.droid;S.browser_fallback_url='+encodeURIComponent(url)+';end'},text)};
 const LABEL={f:['Add to favourites','Remove from favourites'],v:['Mark as visited','Mark as not visited'],r:['Recommend','Remove recommendation']};
 const holdMenu=(g,x,y)=>{const ev=find(g);if(!ev)return;heldAt=Date.now();try{navigator.vibrate?.(12)}catch{}
-menu([...Object.keys(KIND).map(k=>({label:LABEL[k][+on(g,k)],icon:k,k,set:on(g,k),fn:()=>{toggle(ev,k);redraw()}})),{label:'Tags',icon:'tag',fn:()=>openDetail(ev,true)},...(ev.nav?[{label:'Show room in c3nav',icon:'pin',fn:()=>el('a',{href:ev.nav.url,target:'_blank',rel:'noopener noreferrer'}).click()}]:[]),{label:'Share',icon:'share',fn:()=>shareEvent(ev)}],x,y,ev.title)};
+menu([...Object.keys(KIND).map(k=>({label:LABEL[k][+on(g,k)],icon:k,k,set:on(g,k),fn:()=>{toggle(ev,k);redraw()}})),{label:'Tags',icon:'tag',fn:()=>openDetail(ev,true)},...(ev.nav?[{label:'Show room in c3nav',icon:'pin',fn:()=>{const a=navLink(ev.nav.url,'');a.hidden=true;document.body.append(a);a.click();a.remove()}}]:[]),{label:'Share',icon:'share',fn:()=>shareEvent(ev)}],x,y,ev.title)};
 let heldAt=0,hold=null;
 const target=e=>e.target.closest?.('.cev,.ev');
 const stopHold=()=>{clearTimeout(hold?.t);hold=null};
@@ -451,7 +455,7 @@ const add=()=>{const t=cleanTag(inp.value);if(!t)return;setTag(ev,allTags().find
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
 const d=ev.desc,texts=[...new Set([d.en,d.de,...Object.values(d)].filter(Boolean))],extra=[...ev.links.filter(l=>l.type!=='FEEDBACK'),...ev.files];
 const info=(i,t)=>t?el('div',{class:'info'},icon(i),el('span',{},t)):null;
-const place=e=>{if(!e.nav)return info('pin',e.room);const n=e.nav,where=e.room||n.area;return el('div',{class:'info'},icon('pin'),el('span',{},link(n.url,where+' (c3nav)'),n.area&&e.room?el('small',{class:'meta'},'c3nav shows the area: '+n.area):null))};
+const place=e=>{if(!e.nav)return info('pin',e.room);const n=e.nav,where=e.room||n.area;return el('div',{class:'info'},icon('pin'),el('span',{},navLink(n.url,where+' (c3nav)'),n.area&&e.room?el('small',{class:'meta'},'c3nav shows the area: '+n.area):null))};
 $('dwhen').textContent=ev.a?fmt(ev.a,{weekday:'short',day:'numeric',month:'short'})+' '+span(ev):'';
 const tagHead=el('h3',{},'Tags');
 $('dbody').replaceChildren(...[el('h2',{id:'dtitle'},ev.title),ev.subtitle?el('p',{},ev.subtitle):null,ev.gone?el('p',{class:'gone'},goneText()):null,
