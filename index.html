@@ -289,7 +289,7 @@ const span=e=>hm(e.a)+'–'+(e.b-e.a>864e5?when(e.b):hm(e.b));
 const dayIx=t=>plan?plan.days.findIndex(d=>t>=d.a&&t<d.b):-1;
 
 /* icons */
-const PATH={back:'M20 12H4M11 5l-7 7 7 7',down:'M7 10l5 5 5-5',search:'M20 20l-4.500-4.500M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z',more:'M12 5v.01M12 12v.01M12 19v.01',list:'M4 6h16M4 12h16M4 18h16',cal:'M4 6h16v14H4zM4 10.500h16M8.500 3v4M15.500 3v4',mine:'M3 6h12M3 11h7M3 16h6M16 10l1.700 3.600 3.900.5-2.900 2.700.8 3.900-3.500-2-3.500 2 .8-3.900-2.900-2.700 3.900-.5z',share:'M6 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 7.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 21.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.200 10.800l7.600-4.500M8.200 13.200l7.600 4.500',tag:'M3.500 12.500V4h8.500l8.500 8.500-8.500 8.500zM8 8.500v.01',who:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.500c.6-4 3.700-6 8-6s7.400 2 8 6',pin:'M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',cam:'M3.500 7h11v10h-11zM14.500 11l6-3.500v9l-6-3.500',nocam:'M9 7h5.500v5.500M14.500 11l6-3.500v9l-4-2.300M12.500 17h-9V7.500M4 4l16 16',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.800v.01'};
+const PATH={back:'M20 12H4M11 5l-7 7 7 7',down:'M7 10l5 5 5-5',search:'M20 20l-4.500-4.500M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z',more:'M12 5v.01M12 12v.01M12 19v.01',list:'M4 6h16M4 12h16M4 18h16',cal:'M4 6h16v14H4zM4 10.500h16M8.500 3v4M15.500 3v4',mine:'M3 6h12M3 11h7M3 16h6M16 10l1.700 3.600 3.900.5-2.900 2.700.8 3.900-3.500-2-3.500 2 .8-3.900-2.900-2.700 3.900-.5z',share:'M6 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 7.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM18 21.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.200 10.800l7.600-4.500M8.200 13.200l7.600 4.500',tag:'M3.500 12.500V4h8.500l8.500 8.500-8.500 8.500zM8 8.500v.01',who:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.500c.6-4 3.700-6 8-6s7.400 2 8 6',pin:'M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',nocam:'M9 7h5.500v5.500M14.500 11l6-3.500v9l-4-2.300M12.500 17h-9V7.500M4 4l16 16',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.800v.01'};
 const svg=(inner,w=2)=>{const t=document.createElement('template');t.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke-width="${w}">${inner}</svg>`;return t.content.firstChild};
 const icon=n=>ICON[n]?svg(ICON[n]):svg(`<path d="${PATH[n]}"/>`);
 const more=icon('more');more.style.strokeWidth='3.500';
@@ -328,7 +328,8 @@ const markBtn=(ev,k,big)=>{const b=el('button',{class:'mark','data-k':k,'aria-pr
 b.onclick=()=>{toggle(ev,k);b.setAttribute('aria-pressed',String(on(ev.guid,k)));if(big)dirty=true;else if(ui.screen==='mine')kinds()};return b};
 const goneText=()=>set.src==='main'?'Not in the main programme file':'No longer in the schedule';
 const REC={yes:'Recording planned',no:'Not recorded',rare:'Usually not recorded in this room'};
-const recIcon=ev=>ev.rec?el('span',{class:'rec',role:'img','aria-label':REC[ev.rec],title:REC[ev.rec]},icon(ev.rec==='yes'?'cam':'nocam')):null;
+/* only events that are not recorded get an icon; the event's own page names all three cases */
+const recIcon=ev=>ev.rec==='no'||ev.rec==='rare'?el('span',{class:'rec',role:'img','aria-label':REC[ev.rec],title:REC[ev.rec]},icon('nocam')):null;
 const card=ev=>{const now=Date.now(),live=ev.a<=now&&now<ev.b,tags=tagsOf(ev.guid);
 const c=el('article',{class:'ev'+(ev.b<=now?' past':''),'data-g':ev.guid},
 el('button',{class:'open'},el('small',{},[ev.a?span(ev):'',ev.room].filter(Boolean).join(' | '),live?el('span',{class:'live'},' | running now'):null),el('b',{},ev.title),
@@ -534,7 +535,7 @@ addEventListener('storage',e=>{if(e.key==='fahrplan.marks'){marks=readMarks(stor
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&plan&&!modal()){const y=scrollY;render();scrollTo(0,y)}if(!document.hidden&&Date.now()-lastTry>6e5&&!modal()){const y=scrollY;load(!plan).then(()=>scrollTo(0,y))}});
 
 /* installable only when served over https (or localhost) */
-if(!leaving){if('serviceWorker'in navigator&&/^http/.test(location.protocol)){document.head.append(el('link',{rel:'manifest',href:'manifest.webmanifest'}),el('link',{rel:'icon',href:'logo-192.png'}));navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!leaving){if('serviceWorker'in navigator&&/^http/.test(location.protocol)){document.head.append(el('link',{rel:'manifest',href:'manifest.webmanifest'}),el('link',{rel:'icon',href:'prahnalf-192.png'}));navigator.serviceWorker.register('sw.js').catch(()=>{})}
 load(true).then(()=>openShared(true))}
 }</script>
 </body>
