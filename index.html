@@ -112,7 +112,7 @@ dialog::backdrop{background:#0007}
 .in{padding:16px 18px calc(110px + var(--sb))}
 .in h2{font-size:25px;line-height:1.2;margin:0 0 10px}.in h3{font-size:14px;color:var(--pick);margin:26px 0 8px}.in h4{margin:16px 0 4px}
 .in a{color:var(--pick)}.meta{color:var(--soft);font-size:14px;display:block}
-.info{display:flex;gap:8px;margin:5px 0;font-size:15px}.info svg{width:18px;height:18px;color:var(--pick);margin-top:2px}
+.info{display:flex;gap:8px;margin:5px 0;font-size:15px}.info a{display:inline-block;padding:4px 0;margin:-4px 0}.info svg{width:18px;height:18px;color:var(--pick);margin-top:2px}
 .float{position:sticky;bottom:calc(18px + var(--sb));width:max-content;margin:auto;display:flex;gap:2px;background:var(--fab);color:var(--fabink);border-radius:32px;padding:6px 10px;box-shadow:0 3px 12px #0006;z-index:2}
 .float .mark,.float .ib{color:inherit;width:56px;min-height:52px;height:52px;border-radius:26px;font-size:11px;gap:0}
 .float .mark[aria-pressed=true]{background:var(--fabink);color:var(--fab)}.float [data-k=v][aria-pressed=true] path{stroke:var(--fabink)}
@@ -221,15 +221,27 @@ const file=async(mode,fn)=>{const db=await idb;return new Promise((ok,no)=>{cons
 
 let plan=null,loading=0,lastTry=0;
 const http=u=>{try{const x=new URL(u,/^\/congress\/\d+\/hub\//.test(u)?'https://events.ccc.de':BASE);return/^https?:$/.test(x.protocol)?x.href:''}catch{return''}};
+/* c3nav: checked for 40C3 on 28 Dec 2026. Some rooms are known there by their schedule id, some by a short
+   name. For the others the link opens the assembly the room belongs to. */
+const NAV={rooms:new Set(["1f2ddfbc-7e8c-5af7-b018-ccdac5b7f5c2", "b36c394a-f75a-5c20-9f04-790d25d8144e", "fa2ed1b0-f982-59b5-88c5-34f18bfca97d", "ccbea4db-856e-5f8f-9b2a-3876a6614009", "ce637ba3-bf74-5fab-b95f-b92a8b0c4903", "82590838-31c9-4dd4-bf3b-35a01aea09a9", "ebf78e86-6a6b-504b-a3ab-b33c864b47fa", "8393b698-f290-5064-9c6b-479618581e0f", "5c5eabea-d2b4-515a-8df6-d10b05f70b88", "ed65a8b8-23e7-5671-a442-2503998b0cc4"]),names:{'sos shanghai':'shanghai',c3lounge:'c3lounge',maus:'maus',elefant:'elefant',zitteraal:'zitteraal'},unknown:new Set(["art", "call-for-art", "ccc", "ccchoir", "lounge", "orga", "shiny-nerds", "sos", "spaetverkauf"])};
+const plainName=t=>String(t||'').toLowerCase().replace(/\bassembly\b/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const navUrl=t=>{const m=/https:\/\/[a-z0-9]+\.c3nav\.de\/[^\s"'<>)]*/.exec(t||'');return m?m[0]:''};
+const navFinder=conf=>{const base='https://'+String(conf.acronym||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'.c3nav.de/l/',places=new Map(),rooms=new Map(),halls=new Map();
+for(const a of conf.meta?.assemblies||[]){const o={url:NAV.unknown.has(a.slug)?'':base+a.guid+'/',name:a.name};halls.set(a.slug,o);if(o.url&&plainName(a.name))places.set(plainName(a.name),{url:o.url})}
+for(const r of conf.rooms||[]){const own=navUrl((r.links||[]).map(l=>l.url).join(' ')),n=plainName(r.name),h=halls.get(r.parent?.slug);
+const to=own?{url:own}:NAV.rooms.has(r.guid)?{url:base+r.guid+'/'}:NAV.names[n]?{url:base+NAV.names[n]+'/'}:h?.url?{url:h.url,area:plainName(h.name)===n?'':h.name}:null;
+if(to){rooms.set(r.guid,to);if(n)places.set(n,to)}else places.delete(n)}
+return e=>{if(e.room)return rooms.get(e.room.guid)||null;const t=e.location?.name;if(t){const u=navUrl(t);return u?{url:u}:places.get(plainName(t))||null}const h=halls.get(e.meta?.assembly);return h?.url?{url:h.url,area:h.name}:null}};
 const build=(json,at)=>{const s=json?.schedule;if(!s||!Array.isArray(s.events)||!Array.isArray(s.conference?.days))throw Error('format');
 const tr=new Map((s.conference.tracks||[]).map(t=>[t.slug,t]));
 const bios=new Map((s.persons||[]).map(p=>[p.guid,p]));
+const nav=navFinder(s.conference);
 const events=s.events.filter(e=>e.guid&&e.title&&!isNaN(Date.parse(e.start))&&!isNaN(Date.parse(e.end))).map(e=>{
 const t=tr.get(e.track?.slug),links=(e.links||[]).map(l=>({...l,url:http(l.url)})).filter(l=>l.url);
 const pub=links.find(l=>/\/fahrplan\/event\/[^/]+\/feedback\/$/.test(l.url));
 const who=(e.participants||[]).map(p=>p.name).filter(Boolean).join(', '),desc=e.description||{};
 return{guid:e.guid,title:e.title,subtitle:e.subtitle||'',start:e.start,end:e.end,a:Date.parse(e.start),b:Date.parse(e.end),type:e.type||'OTHER',langs:e.languages||[],
-abstract:e.abstract||'',desc,who,people:(e.participants||[]).map(p=>({name:p.name,bio:bios.get(p.guid)?.biography||''})),room:e.room?.name||e.location?.name||'',
+abstract:e.abstract||'',desc,who,people:(e.participants||[]).map(p=>({name:p.name,bio:bios.get(p.guid)?.biography||''})),room:e.room?.name||e.location?.name||'',nav:nav(e),
 track:t?.name||'',slug:t?.slug||'',color:/^#[0-9a-f]{3,8}$/i.test(t?.colors?.light)?t.colors.light:'',url:pub?pub.url.replace(/feedback\/$/,''):http(e.url||''),links,
 files:(e.attachments||[]).map(l=>({...l,url:http(l.url)})).filter(l=>l.url),interp:e.interpretations||[],norec:(e.flags||[]).includes('DO_NOT_RECORD'),
 hay:[e.title,e.subtitle,who,e.abstract,...Object.values(desc)].join('\n').toLowerCase()}}).sort((x,y)=>x.a-y.a||x.room.localeCompare(y.room)||x.title.localeCompare(y.title));
@@ -408,7 +420,7 @@ if(navigator.share)try{await navigator.share({title:ev.title,text,url:ev.url||un
 try{await navigator.clipboard.writeText(text+(ev.url?'\n'+ev.url:''));toast('Copied to the clipboard.')}catch{toast('The browser did not allow sharing.')}};
 const LABEL={f:['Add to favourites','Remove from favourites'],v:['Mark as visited','Mark as not visited'],r:['Recommend','Remove recommendation']};
 const holdMenu=(g,x,y)=>{const ev=find(g);if(!ev)return;heldAt=Date.now();try{navigator.vibrate?.(12)}catch{}
-menu([...Object.keys(KIND).map(k=>({label:LABEL[k][+on(g,k)],icon:k,k,set:on(g,k),fn:()=>{toggle(ev,k);redraw()}})),{label:'Tags',icon:'tag',fn:()=>openDetail(ev,true)},{label:'Share',icon:'share',fn:()=>shareEvent(ev)}],x,y,ev.title)};
+menu([...Object.keys(KIND).map(k=>({label:LABEL[k][+on(g,k)],icon:k,k,set:on(g,k),fn:()=>{toggle(ev,k);redraw()}})),{label:'Tags',icon:'tag',fn:()=>openDetail(ev,true)},...(ev.nav?[{label:'Show room in c3nav',icon:'pin',fn:()=>el('a',{href:ev.nav.url,target:'_blank',rel:'noopener noreferrer'}).click()}]:[]),{label:'Share',icon:'share',fn:()=>shareEvent(ev)}],x,y,ev.title)};
 let heldAt=0,hold=null;
 const target=e=>e.target.closest?.('.cev,.ev');
 const stopHold=()=>{clearTimeout(hold?.t);hold=null};
@@ -439,10 +451,11 @@ const add=()=>{const t=cleanTag(inp.value);if(!t)return;setTag(ev,allTags().find
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
 const d=ev.desc,texts=[...new Set([d.en,d.de,...Object.values(d)].filter(Boolean))],extra=[...ev.links.filter(l=>l.type!=='FEEDBACK'),...ev.files];
 const info=(i,t)=>t?el('div',{class:'info'},icon(i),el('span',{},t)):null;
+const place=e=>{if(!e.nav)return info('pin',e.room);const n=e.nav,where=e.room||n.area;return el('div',{class:'info'},icon('pin'),el('span',{},link(n.url,where+' (c3nav)'),n.area&&e.room?el('small',{class:'meta'},'c3nav shows the area: '+n.area):null))};
 $('dwhen').textContent=ev.a?fmt(ev.a,{weekday:'short',day:'numeric',month:'short'})+' '+span(ev):'';
 const tagHead=el('h3',{},'Tags');
 $('dbody').replaceChildren(...[el('h2',{id:'dtitle'},ev.title),ev.subtitle?el('p',{},ev.subtitle):null,ev.gone?el('p',{class:'gone'},goneText()):null,
-info('who',ev.who),info('pin',ev.room),info('info',[ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',ev.norec?'not recorded':''].filter(Boolean).join(' · ')),
+info('who',ev.who),place(ev),info('info',[ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',ev.norec?'not recorded':''].filter(Boolean).join(' · ')),
 ev.abstract?prose(ev.abstract):null,...texts.map(prose),tagHead,tagbox,el('div',{class:'addtag'},inp,el('button',{class:'btn',onclick:add},'Add')),
 ev.people.length?el('h3',{},'People'):null,...ev.people.flatMap(p=>[el('h4',{},p.name||''),p.bio?prose(p.bio):null]),
 ev.url||extra.length?el('h3',{},'Links'):null,ev.url||extra.length?el('ul',{},ev.url?el('li',{},link(ev.url,'Event page')):null,...extra.map(l=>el('li',{},link(l.url,l.title||l.url)))):null].filter(Boolean));
