@@ -1,6 +1,6 @@
 {
-  "name": "My Fahrplan",
-  "short_name": "Fahrplan",
+  "name": "Prahnalf",
+  "short_name": "Prahnalf",
   "description": "Personal congress schedule with favourites, visited talks, recommendations and tags.",
   "id": "./",
   "start_url": "./",

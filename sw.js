@@ -1,9 +1,9 @@
 // Keeps the app itself available offline. The schedule is stored by the page.
-const CACHE = 'fahrplan-app-v1';
+const CACHE = 'fahrplan-app-v2';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => {
 async function page(request) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(request, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(request, { cache: 'no-cache', signal: AbortSignal.timeout(3000) });
     if (res.ok) { await cache.put('./', res.clone()); return res; }
   } catch { /* offline or too slow */ }
   return (await cache.match('./')) || Response.error();

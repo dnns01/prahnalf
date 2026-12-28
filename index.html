@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#13aea3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f4a46" media="(prefers-color-scheme: dark)">
-<title>My Fahrplan</title>
+<title>Prahnalf</title>
+<meta name="application-name" content="Prahnalf">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#e6f1de,#121a19);--card:light-dark(#f5faf1,#1f2a28);--ink:light-dark(#141414,#e9f1ee);--soft:light-dark(#47524a,#a5b5b0);
@@ -70,21 +71,23 @@ main{max-width:900px;margin:auto;padding-bottom:calc(88px + var(--sb))}
 /* calendar */
 body.calmode{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .calmode .bar{flex:none}.calmode main{display:none}
-#cal{flex:1;overflow:auto;overscroll-behavior:contain;isolation:isolate;scroll-snap-type:x mandatory;scroll-padding-inline-start:46px;scrollbar-width:none}
-@media(pointer:fine){#cal{scrollbar-width:auto;scroll-snap-type:none}}
+#cal{flex:1;overflow:auto;overscroll-behavior:contain;isolation:isolate;touch-action:pan-y;scrollbar-width:none}
+#cal *{touch-action:pan-y}
+@media(pointer:fine){#cal{scrollbar-width:auto}}
 .cgrid{display:grid;grid-template-rows:auto auto;min-width:100%}
 .croom{grid-row:1;position:sticky;top:0;z-index:3;background:var(--bg);border:0;border-bottom:1px solid var(--line);padding:0 8px;height:34px;font-size:14px;font-weight:700;color:var(--pick);display:flex;align-items:center;justify-content:center;gap:4px}
 .croom span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .croom.corner{left:0;z-index:5}
 .caxis{grid-area:2/1;position:sticky;left:0;z-index:2;background:var(--bg);font-size:12px}
 .caxis span{position:absolute;inset-inline:0;padding:2px 0 0 5px;border-top:1px solid var(--pick)}
-.ccol{scroll-snap-align:none start;scroll-snap-stop:always;grid-row:2;position:relative;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px var(--hh))}
+.ccol{grid-row:2;position:relative;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px var(--hh))}
 .cev{position:absolute;overflow:clip;text-align:start;background:var(--t,var(--plain));color:#141414;border:0;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.3;display:flex;flex-direction:column;justify-content:flex-start;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cev:active{filter:brightness(.92)}
+.cev .body{flex:1 0 auto;display:block}
 .cev .top{position:sticky;top:38px;display:block}
 .cev b{font-size:16px;font-weight:650;line-height:1.25;display:block}
 .cev .who{display:flex;gap:4px;margin-top:3px}.cev .who svg{width:14px;height:14px;margin-top:1px}
-.cev .trk{margin-top:auto;align-self:flex-start;background:#fff8;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cev .trk{flex:none;margin-top:4px;align-self:flex-start;background:#fff8;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cev .on{float:inline-end;display:flex;gap:2px;margin-inline-start:4px;background:#fffc;border-radius:12px;padding:2px 4px}
 .cev .on>*{color:light-dark(var(--c),var(--c));color-scheme:light}
 .cev .on svg{width:17px;height:17px}.cev .on .v path{stroke:#fff}
@@ -303,12 +306,12 @@ const kinds=()=>{const ids=[...marks.keys()],n=k=>ids.filter(g=>matchKind(g,k)).
 $('kinds').replaceChildren(...[['f','Favourites'],['v','Visited'],['r','Recommended'],['t','Tagged'],['any','All']].map(([k,l])=>chip(`${l} ${n(k)}`,ui.kind===k,()=>{ui.kind=k;render();scrollTo(0,0)})))};
 const quick=()=>{const m=$('fmark').value,set1=v=>()=>{$('fmark').value=m===v?'':v;render()};
 $('quick').replaceChildren(chip('Upcoming',ui.up,()=>{ui.up=!ui.up;render()}),chip('Favourite',m==='f',set1('f')),chip('Not visited',m==='!v',set1('!v')),chip('Visited',m==='v',set1('v')),chip('Recommended',m==='r',set1('r')),chip('More filters',false,()=>openScreen($('filters'))))};
-const dayLabel=i=>plan?.days[i]?'Day '+(i+1):'Fahrplan';
+const dayLabel=i=>plan?.days[i]?'Day '+(i+1):'Prahnalf';
 
 const render=()=>{const mine=ui.screen==='mine',find=ui.screen==='search',cal=ui.screen==='plan'&&ui.view==='cal',q=find?$('q').value.trim().toLowerCase():'';
 $('planbar').hidden=mine||find;$('minebar').hidden=$('kinds').hidden=!mine;$('searchbar').hidden=$('quick').hidden=!find;$('mineacts').hidden=!(mine&&ui.kind==='r');
 document.body.classList.toggle('calmode',cal);$('cal').hidden=!cal;if(mine)kinds();
-$('daybtn').replaceChildren(plan?`${dayLabel(ui.day)}, ${fmt(plan.days[ui.day].a,{weekday:'short'})}`:'Fahrplan',plan?icon('down'):'');
+$('daybtn').replaceChildren(plan?`${dayLabel(ui.day)}, ${fmt(plan.days[ui.day].a,{weekday:'short'})}`:'Prahnalf',plan?icon('down'):'');
 const vb=$('viewbtn'),vl=ui.view==='cal'?'Show as list':'Show as calendar';vb.replaceChildren(icon(ui.view==='cal'?'list':'cal'));vb.title=vl;vb.setAttribute('aria-label',vl);
 if(plan){options('ftrack',uniq(plan.events.map(e=>e.track)));options('froom',uniq(plan.events.map(e=>e.room)));options('flang',uniq(plan.events.flatMap(e=>e.langs)));options('ftype',uniq(plan.events.map(e=>e.type)),nice);
 $('days').replaceChildren(...plan.days.map((d,i)=>el('button',{'aria-pressed':String(i===ui.day),onclick:()=>goDay(i)},`${dayLabel(i)}, ${dayName(d.a)}`)))}
@@ -351,10 +354,12 @@ g.append(el('div',{class:'croom corner'}),...cols.map((c,i)=>el('button',{class:
 const ax=el('div',{class:'caxis'});ax.style.height=h+'px';for(let t=calFrom;t<calTo;t+=HOUR/4){const l=el('span',{},hm(t));l.style.top=(t-calFrom)*PX+'px';ax.append(l)}g.append(ax);
 cols.forEach((c,ci)=>{const col=el('div',{class:'ccol'});col.style.gridColumn=ci+2;for(const{e,a,b,i,n}of c.placed){const ks=Object.keys(KIND).filter(k=>on(e.guid,k)),tall=(b-a)*PX,who=[e.who,e.langs.length?'['+e.langs.join(', ')+']':''].filter(Boolean).join(' ');
 const v=el('button',{class:'cev open'+(ks.includes('f')?' fav':''),'data-g':e.guid,'data-a':e.a,'data-b':e.b,'aria-label':[e.title,span(e),c.name,ks.map(k=>KIND[k]).join(', ')].filter(Boolean).join(', ')},
-el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,el('b',{},e.title),who&&tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},who)):null),e.track&&tall>118?el('span',{class:'trk'},e.track):null);
+el('span',{class:'body'},el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,el('b',{},e.title),who&&tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},who)):null)),e.track&&tall>90?el('span',{class:'trk'},e.track):null);
 v.style.top=(a-calFrom)*PX+1+'px';v.style.height=tall-2+'px';v.style.left=`calc(${i/n*100}% + 2px)`;v.style.width=`calc(${100/n}% - 4px)`;if(e.color)v.style.setProperty('--t',e.color);col.append(v)}g.append(col)});
 if(today)g.append(el('div',{class:'nowline'},el('span')));
-box.replaceChildren(g);toCol(Math.max(0,calCols.indexOf(seen)));box.scrollTop=y;tick()};
+drag=null;box.replaceChildren(g);
+for(const t of[...g.querySelectorAll('.trk')].filter(t=>t.offsetTop+t.offsetHeight>t.parentElement.clientHeight-3))t.remove();
+toCol(Math.max(0,calCols.indexOf(seen)));box.scrollTop=y;tick()};
 const roomMenu=(btn,i)=>{const r=btn.getBoundingClientRect();if(calCols.length>1)menu(calCols.map((n,j)=>({label:n||'No room given',current:j===i,fn:()=>toCol(j)})),Math.max(r.left,AXIS),r.bottom,'Go to room')};
 const tick=()=>{const now=Date.now();for(const v of document.querySelectorAll('.cev')){v.classList.toggle('past',+v.dataset.b<=now);v.classList.toggle('live',+v.dataset.a<=now&&now<+v.dataset.b)}
 const l=document.querySelector('.nowline');if(!l)return;if(now>=calTo){render();return}l.style.marginTop=(now-calFrom)*PX+'px';l.firstChild.textContent=hm(now)};
@@ -362,7 +367,26 @@ const calHome=()=>{const b=$('cal'),l=document.querySelector('.nowline');b.scrol
 setInterval(()=>{if(document.hidden||$('cal').hidden)return;const d=plan?.days[ui.day],t=Date.now(),has=!!document.querySelector('.nowline');if(d&&has!==(t>=d.a&&t<d.b)&&!modal())render();else tick();fab()},15000);
 /* "Now" appears once the current time is out of sight */
 const fab=()=>{const t=Date.now(),i=dayIx(t);let show=ui.screen==='plan'&&i>=0;if(show&&ui.day===i&&ui.view==='cal'){const l=document.querySelector('.nowline'),b=$('cal').getBoundingClientRect(),y=l?.getBoundingClientRect().top;show=!!l&&(y<b.top+30||y>b.bottom-20)}$('fab').hidden=!show};
-let ft;$('cal').addEventListener('scroll',()=>{clearTimeout(ft);ft=setTimeout(fab,80)},{passive:true});
+/* Touch: the browser scrolls up and down only. A clearly sideways swipe is handled here and
+   moves from room to room, so scrolling down never drifts to the side. */
+let drag=null,ft;
+const stops=()=>{const b=$('cal'),v=b.clientWidth-AXIS,end=b.scrollWidth-b.clientWidth,out=[];for(const h of b.querySelectorAll('.croom:not(.corner)')){const l=h.offsetLeft-AXIS,w=h.offsetWidth;for(let x=l;x===l||x<l+w-20;x+=v)out.push(Math.min(x,Math.max(l,l+w-v),end))}return[...new Set(out)]};
+const nearest=(list,x)=>list.reduce((p,c)=>Math.abs(c-x)<Math.abs(p-x)?c:p,list[0]??0);
+const glide=x=>$('cal').scrollTo({left:x,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+const settle=()=>{const b=$('cal');if(drag||b.hidden||!matchMedia('(pointer:coarse)').matches)return;const x=nearest(stops(),b.scrollLeft);if(Math.abs(x-b.scrollLeft)>1)glide(x)};
+{const b=$('cal');
+b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;if(!e.isPrimary){drag=null;return}drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.scrollLeft,top:b.scrollTop,axis:'',lx:e.clientX,ly:e.clientY,lt:e.timeStamp,vx:0,vy:0}});
+b.addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+if(!d.axis){if(Math.hypot(dx,dy)<14)return;d.axis=Math.abs(dx)>Math.abs(dy)*1.7?'x':'y'}
+const t=Math.max(1,e.timeStamp-d.lt);d.vx=.6*(e.clientX-d.lx)/t+.4*d.vx;d.vy=.6*(e.clientY-d.ly)/t+.4*d.vy;d.lx=e.clientX;d.ly=e.clientY;d.lt=e.timeStamp;
+if(d.axis==='x')b.scrollLeft=d.left-dx;else b.scrollTop=d.top-dy});
+b.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||e.pointerId!==d.id||!d.axis)return;if(e.timeStamp-d.lt>80)d.vx=d.vy=0;
+if(d.axis==='y'){if(Math.abs(d.vy)>.2)b.scrollBy({top:-d.vy*320,behavior:'smooth'});return}
+const list=stops(),from=list.indexOf(nearest(list,d.left)),gone=b.scrollLeft-d.left,far=Math.abs(gone)>Math.min(b.clientWidth-AXIS,300)*.3||Math.abs(d.vx)>.35&&Math.sign(-d.vx)===Math.sign(gone);
+let to=nearest(list,b.scrollLeft);if(list[from]===to&&far)to=list[Math.max(0,Math.min(list.length-1,from+Math.sign(gone)))];glide(to)});
+/* the browser took over for up and down */
+b.addEventListener('pointercancel',()=>{drag=null});
+b.addEventListener('scroll',()=>{clearTimeout(ft);ft=setTimeout(()=>{fab();settle()},140)},{passive:true})}
 let rt,lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{if(!$('cal').hidden)render()},120)});
 const goNow=()=>{if(!plan)return;const t=Date.now(),i=dayIx(t);if(i<0){toast(t<plan.days[0].a?'The congress has not started yet.':'The congress is over.');return}
 ui.day=i;if(ui.view==='cal'){render();calHome();return}let next=null;
@@ -440,13 +464,13 @@ const openSettings=()=>{for(const r of document.getElementsByName('src'))r.check
 for(const r of document.getElementsByName('src'))r.onchange=()=>{set.src=r.value;saveSet();load(true).then(sinfo)};
 $('theme').onchange=()=>{set.theme=$('theme').value;saveSet();applyTheme()};
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
-const backup=type=>new File([JSON.stringify(dumpMarks(),null,1)],`fahrplan-marks-${stamp()}.${type==='text/plain'?'txt':'json'}`,{type});
+const backup=type=>new File([JSON.stringify(dumpMarks(),null,1)],`prahnalf-marks-${stamp()}.${type==='text/plain'?'txt':'json'}`,{type});
 const canShare=()=>{try{return!!navigator.canShare?.({files:[backup('text/plain')]})}catch{return false}};
 $('export').onclick=()=>{const f=backup('application/json'),a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
-$('share').onclick=()=>navigator.share({files:[backup('text/plain')],title:'Fahrplan marks'}).catch(e=>{if(e.name!=='AbortError')toast('Sharing did not work. Use the backup file instead.')});
+$('share').onclick=()=>navigator.share({files:[backup('text/plain')],title:'Prahnalf marks'}).catch(e=>{if(e.name!=='AbortError')toast('Sharing did not work. Use the backup file instead.')});
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;let m=null;try{m=readMarks(JSON.parse(await f.text()))}catch{}
-if(!m){toast('This is not a Fahrplan backup file. Nothing was changed.');return}const n=merge(m);saveMarks();render();sinfo();toast(n?`Imported. ${n} ${n===1?'event':'events'} changed.`:'Imported. Everything was already up to date.')};
+if(!m){toast('This is not a Prahnalf backup file. Nothing was changed.');return}const n=merge(m);saveMarks();render();sinfo();toast(n?`Imported. ${n} ${n===1?'event':'events'} changed.`:'Imported. Everything was already up to date.')};
 $('copyrec').onclick=async()=>{const all=[...(plan?.events||[]),...goneEvents()].filter(e=>on(e.guid,'r')).sort((x,y)=>x.a-y.a);if(!all.length){toast('You have not recommended anything yet.');return}
 const t='My recommendations'+(plan?' from '+plan.title:'')+'\n\n'+all.map(e=>'• '+e.title+(e.who?' ('+e.who+')':'')+(e.url?'\n  '+e.url:'')).join('\n');
 if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
