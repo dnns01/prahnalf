@@ -173,6 +173,7 @@ input[type=text],select{width:100%;min-height:48px;font-size:16px;border:1px sol
 <p class="meta">Importing merges the file with the marks on this device. If both changed the same mark, the newer change wins. Marks are kept only in this browser, so clearing its data deletes them.</p>
 <h3>Appearance</h3>
 <select id="theme" aria-label="Theme"><option value="">Same as device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<p class="meta">Prahnalf version 10</p>
 </div></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <script>
@@ -460,13 +461,23 @@ let heldAt=0,hold=null;
 const target=e=>e.target.closest?.('.cev,.ev');
 const stopHold=()=>{clearTimeout(hold?.t);hold=null};
 for(const box of[$('list'),$('cal')]){
-box.addEventListener('pointerdown',e=>{stopHold();const c=target(e);if(!c||e.pointerType==='mouse'||!e.isPrimary)return;hold={x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold=null;holdMenu(c.dataset.g,e.clientX,e.clientY)},450)}});
+box.addEventListener('pointerdown',e=>{stopHold();const c=target(e);if(!c||e.pointerType==='mouse'||!e.isPrimary)return;hold={x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold=null;lifting=true;holdMenu(c.dataset.g,e.clientX,e.clientY)},450)}});
 box.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)stopHold()});
 for(const n of['pointerup','pointercancel','pointerleave'])box.addEventListener(n,stopHold);
 box.addEventListener('scroll',stopHold,{passive:true});
-box.addEventListener('contextmenu',e=>{const c=target(e);if(!c)return;e.preventDefault();stopHold();if(!$('menu').open)holdMenu(c.dataset.g,e.clientX,e.clientY)});
+box.addEventListener('contextmenu',e=>{const c=target(e);if(!c)return;e.preventDefault();stopHold();if(!$('menu').open){lifting=e.pointerType==='touch';holdMenu(c.dataset.g,e.clientX,e.clientY)}});
 box.addEventListener('click',e=>{const b=e.target.closest('.open');if(!b||Date.now()-heldAt<500)return;const ev=find((b.dataset.g?b:b.parentElement).dataset.g);if(ev)openDetail(ev)})}
 addEventListener('contextmenu',e=>{if($('menu').open)e.preventDefault()});
+/* Some phones start selecting text during a long press although the styles forbid it. Refuse that everywhere
+   except in the texts meant for reading, and undo a selection that got through. */
+const readable=n=>!$('menu').open&&!!(n?.nodeType===1?n:n?.parentElement)?.closest('#dbody,#settings .in,input');
+document.addEventListener('selectstart',e=>{if(!readable(e.target))e.preventDefault()},true);
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(s&&!s.isCollapsed&&!(readable(s.anchorNode)&&readable(s.focusNode)))s.removeAllRanges()});
+/* lifting the finger that opened the menu must not press the entry below it */
+let lifting=false;
+addEventListener('pointerdown',()=>{lifting=false},true);
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(lifting)setTimeout(()=>{lifting=false},60)},true);
+$('menu').addEventListener('click',e=>{if(lifting){e.stopPropagation();e.preventDefault()}},true);
 
 /* description text: a small, safe subset of Markdown */
 const inline=(box,s)=>{const re=/\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>)]+[^\s<>).,;:!?])|\*([^*\s][^*]*)\*/g;let i=0,m;
