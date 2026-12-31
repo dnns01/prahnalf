@@ -1,6 +1,6 @@
 // Keeps the app itself available offline. The schedule is stored by the page.
-// Raise this number for every release, together with the version shown in the settings.
-const CACHE = 'fahrplan-app-v10';
+// Raise this version for every release, together with the one shown in the settings.
+const CACHE = 'fahrplan-app-v0.40.0';
 const FILES = ['./', 'manifest.webmanifest', 'prahnalf-192.png', 'prahnalf-512.png'];
 
 self.addEventListener('install', e => {
