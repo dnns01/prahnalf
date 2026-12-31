@@ -88,6 +88,7 @@ body.calmode{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .cev .body{flex:1 0 auto;display:block}
 .cev .top{position:sticky;top:38px;display:block}
 .cev b{font-size:16px;font-weight:650;line-height:1.25;display:block}
+.cev .dur{font-size:12px;font-weight:400;white-space:nowrap}
 .cev .who{display:flex;gap:4px;margin-top:3px}.cev .who svg{width:14px;height:14px;margin-top:1px}
 .cev .trk{flex:none;margin-top:4px;align-self:flex-start;background:#fff8;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cev .on{float:inline-end;display:flex;gap:2px;margin-inline-start:4px;background:#fffc;border-radius:12px;padding:2px 4px}
@@ -173,7 +174,7 @@ input[type=text],select{width:100%;min-height:48px;font-size:16px;border:1px sol
 <p class="meta">Importing merges the file with the marks on this device. If both changed the same mark, the newer change wins. Marks are kept only in this browser, so clearing its data deletes them.</p>
 <h3>Appearance</h3>
 <select id="theme" aria-label="Theme"><option value="">Same as device</option><option value="light">Light</option><option value="dark">Dark</option></select>
-<p class="meta">Prahnalf version 10</p>
+<p class="meta">Prahnalf version 11</p>
 </div></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <script>
@@ -287,6 +288,8 @@ const hint=()=>{if(!set.hinted){set.hinted=true;saveSet();toast(matchMedia('(poi
 const fmt=(t,o)=>new Intl.DateTimeFormat('en-GB',{timeZone:plan?.zone||'Europe/Berlin',...o}).format(t);
 const hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit'}),dayName=t=>fmt(t,{weekday:'short',day:'numeric',month:'short'}),when=t=>dayName(t)+', '+hm(t);
 const span=e=>hm(e.a)+'–'+(e.b-e.a>864e5?when(e.b):hm(e.b));
+/* the files only give start and end, so the length is worked out from them */
+const len=e=>{const m=Math.round((e.b-e.a)/6e4);if(!(e.a&&m>0))return'';if(m<60)return m+' min';const h=Math.floor(m/60),d=Math.floor(h/24);return[d?d+' d':'',h%24?h%24+' h':'',m%60?m%60+' min':''].filter(Boolean).join(' ')};
 const dayIx=t=>plan?plan.days.findIndex(d=>t>=d.a&&t<d.b):-1;
 
 /* icons */
@@ -333,7 +336,7 @@ const REC={yes:'Recording planned',no:'Not recorded',rare:'Usually not recorded 
 const recIcon=ev=>ev.rec==='no'||ev.rec==='rare'?el('span',{class:'rec',role:'img','aria-label':REC[ev.rec],title:REC[ev.rec]},icon('nocam')):null;
 const card=ev=>{const now=Date.now(),live=ev.a<=now&&now<ev.b,tags=tagsOf(ev.guid);
 const c=el('article',{class:'ev'+(ev.b<=now?' past':''),'data-g':ev.guid},
-el('button',{class:'open'},el('small',{},[ev.a?span(ev):'',ev.room].filter(Boolean).join(' | '),live?el('span',{class:'live'},' | running now'):null),el('b',{},ev.title),
+el('button',{class:'open'},el('small',{},[ev.a?span(ev)+(len(ev)?' ('+len(ev)+')':''):'',ev.room].filter(Boolean).join(' | '),live?el('span',{class:'live'},' | running now'):null),el('b',{},ev.title),
 el('small',{},[ev.who,ev.langs.length?'['+ev.langs.join(', ')+']':'',].filter(Boolean).join(' '),recIcon(ev)),...tags.map(t=>el('span',{class:'tag'},t)),ev.gone?el('small',{class:'gone'},goneText()):null),
 el('div',{class:'marks'},...Object.keys(KIND).map(k=>markBtn(ev,k))));
 if(ev.color)c.style.setProperty('--t',ev.color);return c};
@@ -392,8 +395,8 @@ const h=(calTo-calFrom)*PX,g=el('div',{class:'cgrid'}),wide=cols.map(c=>Math.max
 g.append(el('div',{class:'croom corner'}),...cols.map((c,i)=>el('button',{class:'croom',title:'Choose a room','aria-label':(c.name||'No room given')+', choose a room',onclick:e=>roomMenu(e.currentTarget,i)},el('span',{},c.name||'No room given'),cols.length>1?icon('down'):null)));
 const ax=el('div',{class:'caxis'});ax.style.height=h+'px';for(let t=calFrom;t<calTo;t+=HOUR/4){const l=el('span',{},hm(t));l.style.top=(t-calFrom)*PX+'px';ax.append(l)}g.append(ax);
 cols.forEach((c,ci)=>{const col=el('div',{class:'ccol'});col.style.gridColumn=ci+2;for(const{e,a,b,i,n}of c.placed){const ks=Object.keys(KIND).filter(k=>on(e.guid,k)),tall=(b-a)*PX,who=[e.who,e.langs.length?'['+e.langs.join(', ')+']':''].filter(Boolean).join(' ');
-const v=el('button',{class:'cev open'+(ks.includes('f')?' fav':''),'data-g':e.guid,'data-a':e.a,'data-b':e.b,'aria-label':[e.title,span(e),c.name,ks.map(k=>KIND[k]).join(', '),REC[e.rec]].filter(Boolean).join(', ')},
-el('span',{class:'body'},el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,recIcon(e),el('b',{},e.title),who&&tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},who)):null)),e.track&&tall>90?el('span',{class:'trk'},e.track):null);
+const v=el('button',{class:'cev open'+(ks.includes('f')?' fav':''),'data-g':e.guid,'data-a':e.a,'data-b':e.b,'aria-label':[e.title,span(e),len(e),c.name,ks.map(k=>KIND[k]).join(', '),REC[e.rec]].filter(Boolean).join(', ')},
+el('span',{class:'body'},el('span',{class:'top'},ks.length?el('span',{class:'on'},...ks.map(k=>el('span',{class:k},icon(k)))):null,recIcon(e),el('b',{},e.title,tall>62?null:el('span',{class:'dur'},' '+len(e))),tall>62?el('span',{class:'who'},e.who?icon('who'):null,el('span',{},[who,len(e)].filter(Boolean).join(' · '))):null)),e.track&&tall>90?el('span',{class:'trk'},e.track):null);
 v.style.top=(a-calFrom)*PX+1+'px';v.style.height=tall-2+'px';v.style.left=`calc(${i/n*100}% + 2px)`;v.style.width=`calc(${100/n}% - 4px)`;if(e.color)v.style.setProperty('--t',e.color);col.append(v)}g.append(col)});
 if(today)g.append(el('div',{class:'nowline'},el('span')));
 drag=null;box.replaceChildren(g);
@@ -501,7 +504,7 @@ const place=e=>{if(!e.nav)return info('pin',e.room);const n=e.nav,where=e.room||
 $('dwhen').textContent=ev.a?fmt(ev.a,{weekday:'short',day:'numeric',month:'short'})+' '+span(ev):'';
 const tagHead=el('h3',{},'Tags');
 $('dbody').replaceChildren(...[el('h2',{id:'dtitle'},ev.title),ev.subtitle?el('p',{},ev.subtitle):null,ev.gone?el('p',{class:'gone'},goneText()):null,
-info('who',ev.who),place(ev),info('info',[ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',REC[ev.rec]?.toLowerCase()].filter(Boolean).join(' · ')),
+info('who',ev.who),place(ev),info('info',[len(ev),ev.track,ev.type&&nice(ev.type),ev.langs.join(', '),ev.interp.length?'interpreted: '+ev.interp.join(', '):'',REC[ev.rec]?.toLowerCase()].filter(Boolean).join(' · ')),
 ev.abstract?prose(ev.abstract):null,...texts.map(prose),tagHead,tagbox,el('div',{class:'addtag'},inp,el('button',{class:'btn',onclick:add},'Add')),
 ev.people.length?el('h3',{},'People'):null,...ev.people.flatMap(p=>[el('h4',{},p.name||''),p.bio?prose(p.bio):null]),
 ev.url||extra.length?el('h3',{},'Links'):null,ev.url||extra.length?el('ul',{},ev.url?el('li',{},link(ev.url,'Event page')):null,...extra.map(l=>el('li',{},link(l.url,l.title||l.url)))):null].filter(Boolean));
